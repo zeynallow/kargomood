@@ -16,10 +16,11 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { isActiveHref } from '@/lib/nav';
 import type { PageProps } from '@/types';
 
 export function AppSidebar() {
-    const { props } = usePage<PageProps>();
+    const { props, url } = usePage<PageProps>();
     const { allWarehouses, auth, hasFirstMileWarehouse } = props;
 
     return (
@@ -56,14 +57,22 @@ export function AppSidebar() {
                     <SidebarGroupContent>
                         <SidebarMenu>
                             <SidebarMenuItem>
-                                <SidebarMenuButton tooltip="Terminal" render={<Link href={route('terminal.index')} />}>
+                                <SidebarMenuButton
+                                    tooltip="Terminal"
+                                    isActive={isActiveHref(url, route('terminal.index'))}
+                                    render={<Link href={route('terminal.index')} />}
+                                >
                                     <PackageCheckIcon />
                                     <span>Terminal</span>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
                             {hasFirstMileWarehouse && (
                                 <SidebarMenuItem>
-                                    <SidebarMenuButton tooltip="Shipments" render={<Link href={route('shipments.index')} />}>
+                                    <SidebarMenuButton
+                                        tooltip="Shipments"
+                                        isActive={isActiveHref(url, route('shipments.index'))}
+                                        render={<Link href={route('shipments.index')} />}
+                                    >
                                         <ShipIcon />
                                         <span>Shipments</span>
                                     </SidebarMenuButton>
@@ -77,13 +86,17 @@ export function AppSidebar() {
                     <SidebarGroupContent>
                         <SidebarMenu>
                             <SidebarMenuItem>
-                                <SidebarMenuButton tooltip="Users" render={<Link href="/users" />}>
+                                <SidebarMenuButton tooltip="Users" isActive={isActiveHref(url, '/users')} render={<Link href="/users" />}>
                                     <UsersRoundIcon />
                                     <span>Users</span>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
                             <SidebarMenuItem>
-                                <SidebarMenuButton tooltip="Packages" render={<Link href="/packages" />}>
+                                <SidebarMenuButton
+                                    tooltip="Packages"
+                                    isActive={isActiveHref(url, '/packages')}
+                                    render={<Link href="/packages" />}
+                                >
                                     <PackageIcon />
                                     <span>All packages</span>
                                 </SidebarMenuButton>

@@ -1,8 +1,9 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { ChevronRight, GlobeIcon, MapPinIcon, ReceiptIcon, SettingsIcon, ShieldIcon, UserCogIcon, UsersRoundIcon, WarehouseIcon } from 'lucide-react';
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem } from '@/components/ui/sidebar';
+import { isActiveHref } from '@/lib/nav';
 
 const links = [
     { label: 'Countries', href: () => route('configuration.countries.index'), icon: GlobeIcon },
@@ -15,19 +16,23 @@ const links = [
 ];
 
 export function NavConfiguration() {
+    const { url } = usePage();
+    const activeStates = links.map((link) => isActiveHref(url, link.href()));
+    const hasActiveChild = activeStates.some(Boolean);
+
     return (
-        <Collapsible>
+        <Collapsible defaultOpen={hasActiveChild}>
             <SidebarMenuItem>
-                <CollapsibleTrigger render={<SidebarMenuButton className="group" tooltip="Configuration" />}>
+                <CollapsibleTrigger render={<SidebarMenuButton className="group" tooltip="Configuration" isActive={hasActiveChild} />}>
                     <SettingsIcon />
                     <span>Configuration</span>
                     <ChevronRight className="ml-auto transition-transform duration-200 group-data-panel-open:rotate-90" />
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                     <SidebarMenuSub>
-                        {links.map((link) => (
+                        {links.map((link, index) => (
                             <SidebarMenuSubItem key={link.label}>
-                                <SidebarMenuSubButton render={<Link href={link.href()} />}>
+                                <SidebarMenuSubButton isActive={activeStates[index]} render={<Link href={link.href()} />}>
                                     <link.icon />
                                     <span>{link.label}</span>
                                 </SidebarMenuSubButton>

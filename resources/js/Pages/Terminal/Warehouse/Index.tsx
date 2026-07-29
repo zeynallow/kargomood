@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Layers3Icon, PackageIcon, PackageSearchIcon, SearchCheckIcon, WarehouseIcon } from 'lucide-react';
+import { Layers3Icon, PackageIcon, PackageSearchIcon, SearchCheckIcon, TruckIcon, WarehouseIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 
 import { BackLink } from '@/components/back-link';
@@ -75,6 +75,13 @@ export default function Index({ warehouses, selectedWarehouseId }: { warehouses:
                         icon={PackageIcon}
                         href={route('terminal.warehouse.bags.index', { warehouse_id: selectedWarehouseId })}
                     />
+                    {selectedWarehouse?.handles_first_mile && (
+                        <WarehouseOption
+                            label="Unload"
+                            icon={TruckIcon}
+                            href={route('terminal.warehouse.unload', { warehouse_id: selectedWarehouseId })}
+                        />
+                    )}
                     {selectedWarehouse?.handles_first_mile && (
                         <WarehouseOption
                             label="Shipment"

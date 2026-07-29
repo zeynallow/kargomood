@@ -17,6 +17,7 @@ use App\Http\Controllers\Terminal\CheckStatusController as TerminalCheckStatusCo
 use App\Http\Controllers\Terminal\PudoController as TerminalPudoController;
 use App\Http\Controllers\Terminal\ShipmentController as TerminalShipmentController;
 use App\Http\Controllers\Terminal\SortingController as TerminalSortingController;
+use App\Http\Controllers\Terminal\UnloadController as TerminalUnloadController;
 use App\Http\Controllers\Terminal\WarehouseController as TerminalWarehouseController;
 use App\Http\Controllers\TerminalController;
 use App\Http\Controllers\UserController;
@@ -55,6 +56,11 @@ Route::middleware('auth:staff')->group(function () {
         Route::post('warehouse/sorting/packages', [TerminalSortingController::class, 'store'])->name('warehouse.sorting.packages.store');
 
         Route::get('warehouse/check-status', [TerminalCheckStatusController::class, 'index'])->name('warehouse.check-status');
+
+        Route::get('warehouse/unload', [TerminalUnloadController::class, 'index'])->name('warehouse.unload');
+        Route::get('warehouse/unload/lookup', [TerminalUnloadController::class, 'lookup'])->name('warehouse.unload.lookup');
+        Route::post('warehouse/unload/accept', [TerminalUnloadController::class, 'accept'])->name('warehouse.unload.accept');
+        Route::post('warehouse/unload/packages', [TerminalUnloadController::class, 'store'])->name('warehouse.unload.packages.store');
 
         Route::get('pudo', [TerminalPudoController::class, 'index'])->name('pudo');
         Route::get('pudo/handover', [TerminalPudoController::class, 'handover'])->name('pudo.handover');
