@@ -1,0 +1,118 @@
+import { Head, router, useForm } from '@inertiajs/react';
+import { MapPinIcon } from 'lucide-react';
+import type { FormEventHandler } from 'react';
+import { useRef, useState } from 'react';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AppLayout } from '@/layouts/app-layout';
+import type { Pudo } from '@/types';
+
+export default function AcceptBag({ pudos, selectedPudoId }: { pudos: Pudo[]; selectedPudoId: number | null }) {
+    const inputRef = useRef<HTMLInputElement>(null);
+    const { data, setData, post, processing, errors, reset, transform } = useForm({ tracking_number: '' });
+    const [accepted, setAccepted] = useState<string[]>([]);
+
+    function updateFilters(partial: { pudo_id?: number | string }) {
+        router.get(route('terminal.pudo.bags.accept'), { pudo_id: selectedPudoId, ...partial }, { preserveState: true, preserveScroll: true });
+    }
+
+    const selectedPudo = pudos.find((pudo) => pudo.id === selectedPudoId);
+
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+        const trackingNumber = data.tracking_number;
+        transform((current) => ({ ...current, pudo_id: selectedPudoId }));
+        post(route('terminal.pudo.bags.accept.store'), {
+            preserveScroll: true,
+            onSuccess: () => {
+                setAccepted((prev) => [trackingNumber, ...prev]);
+                reset('tracking_number');
+                inputRef.current?.focus();
+            },
+        });
+    };
+
+    return (
+        <AppLayout header={<h1 className="text-lg font-semibold">Accept Bag</h1>}>
+            <Head title="Accept Bag" />
+
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-muted/40 px-6 py-4">
+                <div className="flex items-center gap-3">
+                    <MapPinIcon className="size-8 text-muted-foreground" />
+                    <div>
+                        <p className="text-xs text-muted-foreground">Currently operating at</p>
+                        <p className="text-xl font-semibold">{selectedPudo?.title ?? 'No pudo selected'}</p>
+                    </div>
+                </div>
+                <Select
+                    value={selectedPudoId ? String(selectedPudoId) : null}
+                    onValueChange={(value) => updateFilters({ pudo_id: (value as string) ?? '' })}
+                    items={pudos.map((pudo) => ({ value: String(pudo.id), label: pudo.title }))}
+                >
+                    <SelectTrigger className="w-64">
+                        <SelectValue placeholder="Select a pudo" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {pudos.map((pudo) => (
+                            <SelectItem key={pudo.id} value={String(pudo.id)}>
+                                {pudo.title}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+
+            {pudos.length === 0 && (
+                <Card>
+                    <CardContent className="py-8 text-center text-muted-foreground">You have no assigned pudos.</CardContent>
+                </Card>
+            )}
+
+            <Card>
+                <CardContent>
+                    <form className="flex flex-col gap-2" onSubmit={submit}>
+                        <Input
+                            ref={inputRef}
+                            autoFocus
+                            placeholder="Scan or type bag tracking number, then press Enter..."
+                            value={data.tracking_number}
+                            onChange={(e) => setData('tracking_number', e.target.value)}
+                            disabled={processing || !selectedPudoId}
+                        />
+                        {errors.tracking_number && <p className="text-sm text-destructive">{errors.tracking_number}</p>}
+                    </form>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Accepted this session</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Bag tracking #</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {accepted.length === 0 && (
+                                <TableRow>
+                                    <TableCell className="h-16 text-center text-muted-foreground">No bags accepted yet.</TableCell>
+                                </TableRow>
+                            )}
+                            {accepted.map((trackingNumber, index) => (
+                                <TableRow key={`${trackingNumber}-${index}`}>
+                                    <TableCell className="font-medium">{trackingNumber}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+        </AppLayout>
+    );
+}
