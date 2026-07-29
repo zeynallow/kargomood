@@ -43,6 +43,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'status_updated_at',
     'fm_bag_id',
     'lm_bag_id',
+    'warehouse_id',
 ])]
 class Package extends Model
 {

@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { MapPinIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { BackLink } from '@/components/back-link';
 import { PackageStatusBadge } from '@/components/package-status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -104,8 +105,15 @@ export default function Handover({
     }
 
     return (
-        <AppLayout header={<h1 className="text-lg font-semibold">Pudo Terminal</h1>}>
-            <Head title="Pudo Terminal" />
+        <AppLayout
+            header={
+                <>
+                    <BackLink href={route('terminal.pudo')} />
+                    <h1 className="text-lg font-semibold">Handover</h1>
+                </>
+            }
+        >
+            <Head title="Handover" />
 
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-muted/40 px-6 py-4">
                 <div className="flex items-center gap-3">

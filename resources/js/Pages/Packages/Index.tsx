@@ -1,8 +1,10 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { PlusIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { DataTablePagination } from '@/components/data-table-pagination';
 import { PackageStatusBadge } from '@/components/package-status-badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -89,7 +91,17 @@ export default function Index({
 
     return (
         <AppLayout
-            header={<h1 className="text-lg font-semibold">Packages{selectedWarehouse ? ` — ${selectedWarehouse.name}` : ''}</h1>}
+            header={
+                <>
+                    <h1 className="min-w-0 flex-1 text-lg font-semibold">
+                        Packages{selectedWarehouse ? ` — ${selectedWarehouse.name}` : ''}
+                    </h1>
+                    <Button size="sm" render={<Link href={route('packages.create')} />}>
+                        <PlusIcon />
+                        New package
+                    </Button>
+                </>
+            }
         >
             <Head title="Packages" />
 

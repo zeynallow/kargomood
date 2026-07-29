@@ -1,6 +1,8 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEventHandler } from 'react';
 
+import { BackLink } from '@/components/back-link';
+import { MobileActionBar } from '@/components/mobile-action-bar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -35,7 +37,14 @@ export default function BagCreate({ warehouse, types, pudos }: { warehouse: Ware
     };
 
     return (
-        <AppLayout header={<h1 className="text-lg font-semibold">New bag</h1>}>
+        <AppLayout
+            header={
+                <>
+                    <BackLink href={route('terminal.warehouse.bags.index', { warehouse_id: warehouse.id })} />
+                    <h1 className="text-lg font-semibold">New bag</h1>
+                </>
+            }
+        >
             <Head title="New bag" />
 
             <Card className="max-w-lg">
@@ -111,12 +120,16 @@ export default function BagCreate({ warehouse, types, pudos }: { warehouse: Ware
                                 {errors.pudo_id && <p className="text-sm text-destructive">{errors.pudo_id}</p>}
                             </div>
                         )}
-                        <Button type="submit" disabled={processing || !data.mile_type}>
-                            Create &amp; enter bag
-                        </Button>
+                        <MobileActionBar>
+                            <Button type="submit" className="w-full" disabled={processing || !data.mile_type}>
+                                Create &amp; enter bag
+                            </Button>
+                        </MobileActionBar>
                     </form>
                 </CardContent>
             </Card>
+
+            <div className="h-20 md:hidden" aria-hidden />
         </AppLayout>
     );
 }

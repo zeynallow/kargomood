@@ -3,6 +3,7 @@ import { MapPinIcon } from 'lucide-react';
 import type { FormEventHandler } from 'react';
 import { useRef, useState } from 'react';
 
+import { BackLink } from '@/components/back-link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -36,7 +37,14 @@ export default function AcceptPackage({ pudos, selectedPudoId }: { pudos: Pudo[]
     };
 
     return (
-        <AppLayout header={<h1 className="text-lg font-semibold">Accept Package</h1>}>
+        <AppLayout
+            header={
+                <>
+                    <BackLink href={route('terminal.pudo')} />
+                    <h1 className="text-lg font-semibold">Accept Package</h1>
+                </>
+            }
+        >
             <Head title="Accept Package" />
 
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-muted/40 px-6 py-4">

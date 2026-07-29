@@ -22,6 +22,34 @@ use Inertia\Response;
 class BagController extends Controller
 {
     /**
+     * Display the bags at the given warehouse.
+     */
+    public function index(Request $request): Response
+    {
+        $staff = $request->user('staff');
+
+        $warehouses = $staff->warehouses()->orderBy('name')->get();
+
+        $requestedWarehouseId = $request->integer('warehouse_id');
+        $selectedWarehouseId = $warehouses->contains('id', $requestedWarehouseId) ? $requestedWarehouseId : $warehouses->first()?->id;
+
+        $bags = $selectedWarehouseId
+            ? Bag::query()
+                ->where('warehouse_id', $selectedWarehouseId)
+                ->with('pudo')
+                ->latest()
+                ->get()
+                ->each(fn (Bag $bag) => $bag->packages_count = $bag->packages()->count())
+            : collect();
+
+        return Inertia::render('Terminal/Warehouse/Bags/Index', [
+            'warehouses' => $warehouses,
+            'selectedWarehouseId' => $selectedWarehouseId,
+            'bags' => $bags,
+        ]);
+    }
+
+    /**
      * Show the form for creating a new bag for the given warehouse.
      */
     public function create(Request $request): Response
@@ -165,8 +193,8 @@ class BagController extends Controller
             throw ValidationException::withMessages(['tracking_number' => 'This package is already in a last-mile bag.']);
         }
 
-        if ($package->status !== PackageStatus::ArrivedAtDestination) {
-            throw ValidationException::withMessages(['tracking_number' => 'This package has not arrived at the destination warehouse yet.']);
+        if ($package->status !== PackageStatus::Sorting) {
+            throw ValidationException::withMessages(['tracking_number' => 'This package has not been sorted yet.']);
         }
 
         $package->update([

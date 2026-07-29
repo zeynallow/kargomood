@@ -1,7 +1,10 @@
 import { Head, Link } from '@inertiajs/react';
+import { PrinterIcon } from 'lucide-react';
+import { useEffect } from 'react';
 
 import { PackageStatusBadge } from '@/components/package-status-badge';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
@@ -18,8 +21,31 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 export default function Show({ package: pkg }: { package: Package }) {
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('print') === '1') {
+            window.open(route('packages.label', pkg.id), '_blank');
+            window.history.replaceState({}, '', route('packages.show', pkg.id));
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     return (
-        <AppLayout header={<h1 className="text-lg font-semibold">{pkg.tracking_number}</h1>}>
+        <AppLayout
+            header={
+                <>
+                    <h1 className="min-w-0 flex-1 text-lg font-semibold">{pkg.tracking_number}</h1>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        render={<a href={route('packages.label', pkg.id)} target="_blank" rel="noopener noreferrer" />}
+                    >
+                        <PrinterIcon />
+                        Print label
+                    </Button>
+                </>
+            }
+        >
             <Head title={pkg.tracking_number} />
 
             <div className="grid gap-4 lg:grid-cols-3">

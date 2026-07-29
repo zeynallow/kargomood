@@ -1,24 +1,26 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { PlusIcon, WarehouseIcon } from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { Layers3Icon, PackageIcon, PackageSearchIcon, SearchCheckIcon, WarehouseIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
 
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { BackLink } from '@/components/back-link';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
-import { titleCase } from '@/lib/format';
-import type { Bag, Warehouse } from '@/types';
+import type { Warehouse } from '@/types';
 
-export default function Index({
-    warehouses,
-    selectedWarehouseId,
-    bags,
-}: {
-    warehouses: Warehouse[];
-    selectedWarehouseId: number | null;
-    bags: Bag[];
-}) {
+function WarehouseOption({ label, icon: Icon, href }: { label: string; icon: ComponentType<{ className?: string }>; href: string }) {
+    return (
+        <Card
+            className="flex cursor-pointer flex-col items-center justify-center gap-2 p-6 text-center transition-colors hover:bg-accent sm:gap-4 sm:p-16"
+            onClick={() => router.visit(href)}
+        >
+            <Icon className="size-10 text-muted-foreground sm:size-16" />
+            <span className="text-sm font-semibold sm:text-xl">{label}</span>
+        </Card>
+    );
+}
+
+export default function Index({ warehouses, selectedWarehouseId }: { warehouses: Warehouse[]; selectedWarehouseId: number | null }) {
     const selectedWarehouse = warehouses.find((warehouse) => warehouse.id === selectedWarehouseId);
 
     function selectWarehouse(warehouseId: string) {
@@ -26,7 +28,14 @@ export default function Index({
     }
 
     return (
-        <AppLayout header={<h1 className="text-lg font-semibold">Warehouse Terminal</h1>}>
+        <AppLayout
+            header={
+                <>
+                    <BackLink href={route('terminal.index')} />
+                    <h1 className="text-lg font-semibold">Warehouse Terminal</h1>
+                </>
+            }
+        >
             <Head title="Warehouse Terminal" />
 
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-muted/40 px-6 py-4">
@@ -60,57 +69,28 @@ export default function Index({
                     <CardContent className="py-8 text-center text-muted-foreground">You have no assigned warehouses.</CardContent>
                 </Card>
             ) : (
-                <Card>
-                    <CardContent className="flex flex-col gap-4">
-                        <div className="flex justify-end">
-                            <Button
-                                size="sm"
-                                render={<Link href={route('terminal.warehouse.bags.create', { warehouse_id: selectedWarehouseId })} />}
-                            >
-                                <PlusIcon />
-                                New bag
-                            </Button>
-                        </div>
-
-                        <div className="overflow-hidden rounded-lg border">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Tracking #</TableHead>
-                                        <TableHead>Mile</TableHead>
-                                        <TableHead>Type / Pudo</TableHead>
-                                        <TableHead className="text-right">Packages</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {bags.length === 0 && (
-                                        <TableRow>
-                                            <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                                                No bags at this warehouse yet.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                    {bags.map((bag) => (
-                                        <TableRow
-                                            key={bag.id}
-                                            className="cursor-pointer"
-                                            onClick={() => router.visit(route('terminal.warehouse.bags.show', bag.id))}
-                                        >
-                                            <TableCell className="font-medium">{bag.tracking_number}</TableCell>
-                                            <TableCell>
-                                                {bag.mile_type && <Badge variant="secondary">{titleCase(bag.mile_type)}</Badge>}
-                                            </TableCell>
-                                            <TableCell>
-                                                {bag.mile_type === 'first_mile' ? (bag.type ? titleCase(bag.type) : '—') : (bag.pudo?.title ?? '—')}
-                                            </TableCell>
-                                            <TableCell className="text-right">{bag.packages_count ?? 0}</TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </div>
-                    </CardContent>
-                </Card>
+                <div className="grid grid-cols-2 gap-3 sm:gap-6">
+                    <WarehouseOption
+                        label="Bag"
+                        icon={PackageIcon}
+                        href={route('terminal.warehouse.bags.index', { warehouse_id: selectedWarehouseId })}
+                    />
+                    {selectedWarehouse?.handles_first_mile && (
+                        <WarehouseOption
+                            label="Shipment"
+                            icon={PackageSearchIcon}
+                            href={route('terminal.shipments.index', { warehouse_id: selectedWarehouseId })}
+                        />
+                    )}
+                    {selectedWarehouse?.handles_last_mile && (
+                        <WarehouseOption
+                            label="Sorting"
+                            icon={Layers3Icon}
+                            href={route('terminal.warehouse.sorting', { warehouse_id: selectedWarehouseId })}
+                        />
+                    )}
+                    <WarehouseOption label="Check Status" icon={SearchCheckIcon} href={route('terminal.warehouse.check-status')} />
+                </div>
             )}
         </AppLayout>
     );

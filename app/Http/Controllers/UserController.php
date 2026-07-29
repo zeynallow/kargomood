@@ -4,12 +4,31 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\UserWalletTransaction;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class UserController extends Controller
 {
+    /**
+     * Search users by name, email, code, phone number or PIN.
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->string('q'));
+
+        $users = $search === ''
+            ? collect()
+            : User::query()
+                ->filterBy(['search' => $search])
+                ->orderBy('name')
+                ->limit(10)
+                ->get(['id', 'name', 'email', 'code', 'phone_number', 'pin']);
+
+        return response()->json($users);
+    }
+
     /**
      * Display a listing of the resource.
      */

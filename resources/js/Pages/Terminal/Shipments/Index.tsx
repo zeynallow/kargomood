@@ -1,6 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { PlusIcon, WarehouseIcon } from 'lucide-react';
 
+import { BackLink } from '@/components/back-link';
+import { MobileActionBar } from '@/components/mobile-action-bar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -26,7 +28,14 @@ export default function Index({
     }
 
     return (
-        <AppLayout header={<h1 className="text-lg font-semibold">Shipments</h1>}>
+        <AppLayout
+            header={
+                <>
+                    <BackLink href={route('terminal.warehouse', { warehouse_id: selectedWarehouseId })} />
+                    <h1 className="text-lg font-semibold">Shipments</h1>
+                </>
+            }
+        >
             <Head title="Shipments" />
 
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-muted/40 px-6 py-4">
@@ -64,15 +73,18 @@ export default function Index({
             ) : (
                 <Card>
                     <CardContent className="flex flex-col gap-4">
-                        <div className="flex justify-end">
-                            <Button
-                                size="sm"
-                                render={<Link href={route('terminal.shipments.create', { warehouse_id: selectedWarehouseId })} />}
-                            >
-                                <PlusIcon />
-                                New shipment
-                            </Button>
-                        </div>
+                        <MobileActionBar>
+                            <div className="flex justify-center md:justify-end">
+                                <Button
+                                    size="sm"
+                                    className="w-full md:w-auto"
+                                    render={<Link href={route('terminal.shipments.create', { warehouse_id: selectedWarehouseId })} />}
+                                >
+                                    <PlusIcon />
+                                    New shipment
+                                </Button>
+                            </div>
+                        </MobileActionBar>
 
                         <div className="overflow-hidden rounded-lg border">
                             <Table>
@@ -116,6 +128,8 @@ export default function Index({
                     </CardContent>
                 </Card>
             )}
+
+            <div className="h-20 md:hidden" aria-hidden />
         </AppLayout>
     );
 }

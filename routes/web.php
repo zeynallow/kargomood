@@ -11,9 +11,12 @@ use App\Http\Controllers\Configuration\TariffController;
 use App\Http\Controllers\Configuration\WarehouseController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\ShipmentController;
+use App\Http\Controllers\StoreController;
 use App\Http\Controllers\Terminal\BagController as TerminalBagController;
+use App\Http\Controllers\Terminal\CheckStatusController as TerminalCheckStatusController;
 use App\Http\Controllers\Terminal\PudoController as TerminalPudoController;
 use App\Http\Controllers\Terminal\ShipmentController as TerminalShipmentController;
+use App\Http\Controllers\Terminal\SortingController as TerminalSortingController;
 use App\Http\Controllers\Terminal\WarehouseController as TerminalWarehouseController;
 use App\Http\Controllers\TerminalController;
 use App\Http\Controllers\UserController;
@@ -29,9 +32,12 @@ Route::middleware('guest:staff')->group(function () {
 Route::middleware('auth:staff')->group(function () {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
-    Route::resource('packages', PackageController::class)->only(['index', 'show']);
+    Route::resource('packages', PackageController::class)->only(['index', 'show', 'create', 'store']);
+    Route::get('packages/{package}/label', [PackageController::class, 'label'])->name('packages.label');
     Route::resource('bags', BagController::class)->only(['index', 'show']);
+    Route::get('users/search', [UserController::class, 'search'])->name('users.search');
     Route::resource('users', UserController::class)->only(['index', 'show']);
+    Route::post('stores', [StoreController::class, 'store'])->name('stores.store');
     Route::resource('shipments', ShipmentController::class)->only(['index', 'show']);
     Route::patch('shipments/{shipment}/status', [ShipmentController::class, 'updateStatus'])->name('shipments.status.update');
 
@@ -39,10 +45,16 @@ Route::middleware('auth:staff')->group(function () {
         Route::get('/', [TerminalController::class, 'index'])->name('index');
 
         Route::get('warehouse', [TerminalWarehouseController::class, 'index'])->name('warehouse');
+        Route::get('warehouse/bags', [TerminalBagController::class, 'index'])->name('warehouse.bags.index');
         Route::get('warehouse/bags/create', [TerminalBagController::class, 'create'])->name('warehouse.bags.create');
         Route::post('warehouse/bags', [TerminalBagController::class, 'store'])->name('warehouse.bags.store');
         Route::get('warehouse/bags/{bag}', [TerminalBagController::class, 'show'])->name('warehouse.bags.show');
         Route::post('warehouse/bags/{bag}/packages', [TerminalBagController::class, 'addPackage'])->name('warehouse.bags.packages.store');
+
+        Route::get('warehouse/sorting', [TerminalSortingController::class, 'index'])->name('warehouse.sorting');
+        Route::post('warehouse/sorting/packages', [TerminalSortingController::class, 'store'])->name('warehouse.sorting.packages.store');
+
+        Route::get('warehouse/check-status', [TerminalCheckStatusController::class, 'index'])->name('warehouse.check-status');
 
         Route::get('pudo', [TerminalPudoController::class, 'index'])->name('pudo');
         Route::get('pudo/handover', [TerminalPudoController::class, 'handover'])->name('pudo.handover');

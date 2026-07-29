@@ -119,6 +119,7 @@ export type PackageStatus =
     | 'in_warehouse'
     | 'in_transit'
     | 'arrived_at_destination'
+    | 'sorting'
     | 'accepted_at_pudo'
     | 'ready_for_pickup'
     | 'out_for_delivery'

@@ -2,6 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 import type { FormEventHandler } from 'react';
 import { useRef } from 'react';
 
+import { BackLink } from '@/components/back-link';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -28,7 +29,14 @@ export default function BagShow({ bag }: { bag: Bag }) {
     };
 
     return (
-        <AppLayout header={<h1 className="text-lg font-semibold">{bag.tracking_number}</h1>}>
+        <AppLayout
+            header={
+                <>
+                    <BackLink href={route('terminal.warehouse.bags.index', { warehouse_id: bag.warehouse_id })} />
+                    <h1 className="text-lg font-semibold">{bag.tracking_number}</h1>
+                </>
+            }
+        >
             <Head title={bag.tracking_number} />
 
             <Card>

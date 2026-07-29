@@ -9,6 +9,7 @@ const statusStyles: Record<PackageStatus, string> = {
     in_warehouse: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
     in_transit: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
     arrived_at_destination: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+    sorting: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
     accepted_at_pudo: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
     ready_for_pickup: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
     out_for_delivery: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',

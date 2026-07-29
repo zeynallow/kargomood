@@ -3,6 +3,7 @@ import { MapPinIcon } from 'lucide-react';
 import type { FormEventHandler } from 'react';
 import { useRef, useState } from 'react';
 
+import { BackLink } from '@/components/back-link';
 import { PackageStatusBadge } from '@/components/package-status-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -55,7 +56,14 @@ export default function Shelf({
     };
 
     return (
-        <AppLayout header={<h1 className="text-lg font-semibold">Add to Shelf</h1>}>
+        <AppLayout
+            header={
+                <>
+                    <BackLink href={route('terminal.pudo')} />
+                    <h1 className="text-lg font-semibold">Add to Shelf</h1>
+                </>
+            }
+        >
             <Head title="Add to Shelf" />
 
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-muted/40 px-6 py-4">

@@ -1,6 +1,8 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEventHandler } from 'react';
 
+import { BackLink } from '@/components/back-link';
+import { MobileActionBar } from '@/components/mobile-action-bar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -32,7 +34,14 @@ export default function Create({
     };
 
     return (
-        <AppLayout header={<h1 className="text-lg font-semibold">New shipment</h1>}>
+        <AppLayout
+            header={
+                <>
+                    <BackLink href={route('terminal.shipments.index', { warehouse_id: warehouseId })} />
+                    <h1 className="text-lg font-semibold">New shipment</h1>
+                </>
+            }
+        >
             <Head title="New shipment" />
 
             <Card className="max-w-lg">
@@ -85,12 +94,16 @@ export default function Create({
                             <Input id="awb_number" value={data.awb_number} onChange={(e) => setData('awb_number', e.target.value)} />
                             {errors.awb_number && <p className="text-sm text-destructive">{errors.awb_number}</p>}
                         </div>
-                        <Button type="submit" disabled={processing}>
-                            Create &amp; enter shipment
-                        </Button>
+                        <MobileActionBar>
+                            <Button type="submit" className="w-full" disabled={processing}>
+                                Create &amp; enter shipment
+                            </Button>
+                        </MobileActionBar>
                     </form>
                 </CardContent>
             </Card>
+
+            <div className="h-20 md:hidden" aria-hidden />
         </AppLayout>
     );
 }
