@@ -60,53 +60,57 @@ export default function Index({
                     <CardContent className="py-8 text-center text-muted-foreground">You have no assigned warehouses.</CardContent>
                 </Card>
             ) : (
-                <>
-                    <div className="flex justify-end">
-                        <Button
-                            size="sm"
-                            render={<Link href={route('terminal.warehouse.bags.create', { warehouse_id: selectedWarehouseId })} />}
-                        >
-                            <PlusIcon />
-                            New bag
-                        </Button>
-                    </div>
+                <Card>
+                    <CardContent className="flex flex-col gap-4">
+                        <div className="flex justify-end">
+                            <Button
+                                size="sm"
+                                render={<Link href={route('terminal.warehouse.bags.create', { warehouse_id: selectedWarehouseId })} />}
+                            >
+                                <PlusIcon />
+                                New bag
+                            </Button>
+                        </div>
 
-                    <div className="rounded-lg border">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Tracking #</TableHead>
-                                    <TableHead>Mile</TableHead>
-                                    <TableHead>Type / Pudo</TableHead>
-                                    <TableHead className="text-right">Packages</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {bags.length === 0 && (
+                        <div className="overflow-hidden rounded-lg border">
+                            <Table>
+                                <TableHeader>
                                     <TableRow>
-                                        <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                                            No bags at this warehouse yet.
-                                        </TableCell>
+                                        <TableHead>Tracking #</TableHead>
+                                        <TableHead>Mile</TableHead>
+                                        <TableHead>Type / Pudo</TableHead>
+                                        <TableHead className="text-right">Packages</TableHead>
                                     </TableRow>
-                                )}
-                                {bags.map((bag) => (
-                                    <TableRow
-                                        key={bag.id}
-                                        className="cursor-pointer"
-                                        onClick={() => router.visit(route('terminal.warehouse.bags.show', bag.id))}
-                                    >
-                                        <TableCell className="font-medium">{bag.tracking_number}</TableCell>
-                                        <TableCell>
-                                            {bag.mile_type && <Badge variant="secondary">{titleCase(bag.mile_type)}</Badge>}
-                                        </TableCell>
-                                        <TableCell>{bag.mile_type === 'first_mile' ? (bag.type ? titleCase(bag.type) : '—') : (bag.pudo?.title ?? '—')}</TableCell>
-                                        <TableCell className="text-right">{bag.packages_count ?? 0}</TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </div>
-                </>
+                                </TableHeader>
+                                <TableBody>
+                                    {bags.length === 0 && (
+                                        <TableRow>
+                                            <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                                                No bags at this warehouse yet.
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                    {bags.map((bag) => (
+                                        <TableRow
+                                            key={bag.id}
+                                            className="cursor-pointer"
+                                            onClick={() => router.visit(route('terminal.warehouse.bags.show', bag.id))}
+                                        >
+                                            <TableCell className="font-medium">{bag.tracking_number}</TableCell>
+                                            <TableCell>
+                                                {bag.mile_type && <Badge variant="secondary">{titleCase(bag.mile_type)}</Badge>}
+                                            </TableCell>
+                                            <TableCell>
+                                                {bag.mile_type === 'first_mile' ? (bag.type ? titleCase(bag.type) : '—') : (bag.pudo?.title ?? '—')}
+                                            </TableCell>
+                                            <TableCell className="text-right">{bag.packages_count ?? 0}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </div>
+                    </CardContent>
+                </Card>
             )}
         </AppLayout>
     );

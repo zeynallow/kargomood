@@ -62,57 +62,59 @@ export default function Index({
                     </CardContent>
                 </Card>
             ) : (
-                <>
-                    <div className="flex justify-end">
-                        <Button
-                            size="sm"
-                            render={<Link href={route('terminal.shipments.create', { warehouse_id: selectedWarehouseId })} />}
-                        >
-                            <PlusIcon />
-                            New shipment
-                        </Button>
-                    </div>
+                <Card>
+                    <CardContent className="flex flex-col gap-4">
+                        <div className="flex justify-end">
+                            <Button
+                                size="sm"
+                                render={<Link href={route('terminal.shipments.create', { warehouse_id: selectedWarehouseId })} />}
+                            >
+                                <PlusIcon />
+                                New shipment
+                            </Button>
+                        </div>
 
-                    <div className="rounded-lg border">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Tracking #</TableHead>
-                                    <TableHead>Type</TableHead>
-                                    <TableHead>Destination</TableHead>
-                                    <TableHead>AWB #</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Bags</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {shipments.length === 0 && (
+                        <div className="overflow-hidden rounded-lg border">
+                            <Table>
+                                <TableHeader>
                                     <TableRow>
-                                        <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                                            No shipments from this warehouse yet.
-                                        </TableCell>
+                                        <TableHead>Tracking #</TableHead>
+                                        <TableHead>Type</TableHead>
+                                        <TableHead>Destination</TableHead>
+                                        <TableHead>AWB #</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead className="text-right">Bags</TableHead>
                                     </TableRow>
-                                )}
-                                {shipments.map((shipment) => (
-                                    <TableRow
-                                        key={shipment.id}
-                                        className="cursor-pointer"
-                                        onClick={() => router.visit(route('terminal.shipments.show', shipment.id))}
-                                    >
-                                        <TableCell className="font-medium">{shipment.tracking_number}</TableCell>
-                                        <TableCell>{titleCase(shipment.type)}</TableCell>
-                                        <TableCell>{shipment.destination_warehouse?.name}</TableCell>
-                                        <TableCell>{shipment.awb_number}</TableCell>
-                                        <TableCell>
-                                            <Badge variant="secondary">{titleCase(shipment.status)}</Badge>
-                                        </TableCell>
-                                        <TableCell className="text-right">{shipment.bags_count ?? 0}</TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </div>
-                </>
+                                </TableHeader>
+                                <TableBody>
+                                    {shipments.length === 0 && (
+                                        <TableRow>
+                                            <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                                                No shipments from this warehouse yet.
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                    {shipments.map((shipment) => (
+                                        <TableRow
+                                            key={shipment.id}
+                                            className="cursor-pointer"
+                                            onClick={() => router.visit(route('terminal.shipments.show', shipment.id))}
+                                        >
+                                            <TableCell className="font-medium">{shipment.tracking_number}</TableCell>
+                                            <TableCell>{titleCase(shipment.type)}</TableCell>
+                                            <TableCell>{shipment.destination_warehouse?.name}</TableCell>
+                                            <TableCell>{shipment.awb_number}</TableCell>
+                                            <TableCell>
+                                                <Badge variant="secondary">{titleCase(shipment.status)}</Badge>
+                                            </TableCell>
+                                            <TableCell className="text-right">{shipment.bags_count ?? 0}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </div>
+                    </CardContent>
+                </Card>
             )}
         </AppLayout>
     );

@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import { DataTablePagination } from '@/components/data-table-pagination';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -109,90 +110,94 @@ export default function Index({
         <AppLayout header={<h1 className="text-lg font-semibold">Shipments</h1>}>
             <Head title="Shipments" />
 
-            <div className="flex flex-wrap items-center gap-2">
-                <Input
-                    placeholder="Search tracking # or AWB..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="w-56"
-                />
+            <Card>
+                <CardContent className="flex flex-col gap-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Input
+                            placeholder="Search tracking # or AWB..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            className="w-full sm:w-56"
+                        />
 
-                <FilterSelect
-                    value={filters.origin_warehouse_id ?? null}
-                    placeholder="All origins"
-                    options={allWarehouses.map((warehouse) => ({ value: String(warehouse.id), label: warehouse.name }))}
-                    onChange={(value) => updateFilters({ origin_warehouse_id: value ?? undefined })}
-                    className="w-44"
-                />
+                        <FilterSelect
+                            value={filters.origin_warehouse_id ?? null}
+                            placeholder="All origins"
+                            options={allWarehouses.map((warehouse) => ({ value: String(warehouse.id), label: warehouse.name }))}
+                            onChange={(value) => updateFilters({ origin_warehouse_id: value ?? undefined })}
+                            className="w-full sm:w-44"
+                        />
 
-                <FilterSelect
-                    value={filters.destination_warehouse_id ?? null}
-                    placeholder="All destinations"
-                    options={allWarehouses.map((warehouse) => ({ value: String(warehouse.id), label: warehouse.name }))}
-                    onChange={(value) => updateFilters({ destination_warehouse_id: value ?? undefined })}
-                    className="w-44"
-                />
+                        <FilterSelect
+                            value={filters.destination_warehouse_id ?? null}
+                            placeholder="All destinations"
+                            options={allWarehouses.map((warehouse) => ({ value: String(warehouse.id), label: warehouse.name }))}
+                            onChange={(value) => updateFilters({ destination_warehouse_id: value ?? undefined })}
+                            className="w-full sm:w-44"
+                        />
 
-                <FilterSelect
-                    value={filters.status ?? null}
-                    placeholder="All statuses"
-                    options={statuses.map((status) => ({ value: status, label: titleCase(status) }))}
-                    onChange={(value) => updateFilters({ status: value ?? undefined })}
-                    className="w-40"
-                />
+                        <FilterSelect
+                            value={filters.status ?? null}
+                            placeholder="All statuses"
+                            options={statuses.map((status) => ({ value: status, label: titleCase(status) }))}
+                            onChange={(value) => updateFilters({ status: value ?? undefined })}
+                            className="w-full sm:w-40"
+                        />
 
-                <FilterSelect
-                    value={filters.type ?? null}
-                    placeholder="All types"
-                    options={types.map((type) => ({ value: type, label: titleCase(type) }))}
-                    onChange={(value) => updateFilters({ type: value ?? undefined })}
-                    className="w-40"
-                />
-            </div>
+                        <FilterSelect
+                            value={filters.type ?? null}
+                            placeholder="All types"
+                            options={types.map((type) => ({ value: type, label: titleCase(type) }))}
+                            onChange={(value) => updateFilters({ type: value ?? undefined })}
+                            className="w-full sm:w-40"
+                        />
+                    </div>
 
-            <div className="rounded-lg border">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Tracking #</TableHead>
-                            <TableHead>Type</TableHead>
-                            <TableHead>Route</TableHead>
-                            <TableHead>AWB #</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead className="text-right">Bags</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {shipments.data.length === 0 && (
-                            <TableRow>
-                                <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                                    No shipments found.
-                                </TableCell>
-                            </TableRow>
-                        )}
-                        {shipments.data.map((shipment) => (
-                            <TableRow
-                                key={shipment.id}
-                                className="cursor-pointer"
-                                onClick={() => router.visit(route('shipments.show', shipment.id))}
-                            >
-                                <TableCell className="font-medium">{shipment.tracking_number}</TableCell>
-                                <TableCell>{titleCase(shipment.type)}</TableCell>
-                                <TableCell>
-                                    {shipment.origin_warehouse?.name} → {shipment.destination_warehouse?.name}
-                                </TableCell>
-                                <TableCell>{shipment.awb_number}</TableCell>
-                                <TableCell>
-                                    <ShipmentStatusSelect shipment={shipment} statuses={statuses} />
-                                </TableCell>
-                                <TableCell className="text-right">{shipment.bags_count ?? 0}</TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </div>
+                    <div className="overflow-hidden rounded-lg border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Tracking #</TableHead>
+                                    <TableHead>Type</TableHead>
+                                    <TableHead>Route</TableHead>
+                                    <TableHead>AWB #</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead className="text-right">Bags</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {shipments.data.length === 0 && (
+                                    <TableRow>
+                                        <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                                            No shipments found.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                                {shipments.data.map((shipment) => (
+                                    <TableRow
+                                        key={shipment.id}
+                                        className="cursor-pointer"
+                                        onClick={() => router.visit(route('shipments.show', shipment.id))}
+                                    >
+                                        <TableCell className="font-medium">{shipment.tracking_number}</TableCell>
+                                        <TableCell>{titleCase(shipment.type)}</TableCell>
+                                        <TableCell>
+                                            {shipment.origin_warehouse?.name} → {shipment.destination_warehouse?.name}
+                                        </TableCell>
+                                        <TableCell>{shipment.awb_number}</TableCell>
+                                        <TableCell>
+                                            <ShipmentStatusSelect shipment={shipment} statuses={statuses} />
+                                        </TableCell>
+                                        <TableCell className="text-right">{shipment.bags_count ?? 0}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
 
-            <DataTablePagination meta={shipments} />
+                    <DataTablePagination meta={shipments} />
+                </CardContent>
+            </Card>
         </AppLayout>
     );
 }
