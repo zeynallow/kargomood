@@ -2,15 +2,18 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import { DataTablePagination } from '@/components/data-table-pagination';
+import { ShipmentStatusBadge } from '@/components/shipment-status-badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
 import { titleCase } from '@/lib/format';
+import { shipmentStatusLabel } from '@/lib/statuses';
 import type { PackageType, PageProps, PaginatedResponse, Shipment, ShipmentStatus } from '@/types';
 
 interface Filters {
+    warehouse_id?: string;
     origin_warehouse_id?: string;
     destination_warehouse_id?: string;
     status?: string;
@@ -41,35 +44,6 @@ function FilterSelect({
                 {options.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
                         {option.label}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-    );
-}
-
-function ShipmentStatusSelect({ shipment, statuses }: { shipment: Shipment; statuses: ShipmentStatus[] }) {
-    function updateStatus(status: string) {
-        router.patch(
-            route('shipments.status.update', shipment.id),
-            { status },
-            { preserveScroll: true, preserveState: true },
-        );
-    }
-
-    return (
-        <Select
-            value={shipment.status}
-            onValueChange={(value) => updateStatus(value as string)}
-            items={statuses.map((status) => ({ value: status, label: titleCase(status) }))}
-        >
-            <SelectTrigger className="w-36" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
-                <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-                {statuses.map((status) => (
-                    <SelectItem key={status} value={status}>
-                        {titleCase(status)}
                     </SelectItem>
                 ))}
             </SelectContent>
@@ -121,6 +95,14 @@ export default function Index({
                         />
 
                         <FilterSelect
+                            value={filters.warehouse_id ?? null}
+                            placeholder="All warehouses"
+                            options={allWarehouses.map((warehouse) => ({ value: String(warehouse.id), label: warehouse.name }))}
+                            onChange={(value) => updateFilters({ warehouse_id: value ?? undefined })}
+                            className="w-full sm:w-44"
+                        />
+
+                        <FilterSelect
                             value={filters.origin_warehouse_id ?? null}
                             placeholder="All origins"
                             options={allWarehouses.map((warehouse) => ({ value: String(warehouse.id), label: warehouse.name }))}
@@ -139,7 +121,7 @@ export default function Index({
                         <FilterSelect
                             value={filters.status ?? null}
                             placeholder="All statuses"
-                            options={statuses.map((status) => ({ value: status, label: titleCase(status) }))}
+                            options={statuses.map((status) => ({ value: status, label: shipmentStatusLabel(status) }))}
                             onChange={(value) => updateFilters({ status: value ?? undefined })}
                             className="w-full sm:w-40"
                         />
@@ -186,7 +168,7 @@ export default function Index({
                                         </TableCell>
                                         <TableCell>{shipment.awb_number}</TableCell>
                                         <TableCell>
-                                            <ShipmentStatusSelect shipment={shipment} statuses={statuses} />
+                                            <ShipmentStatusBadge status={shipment.status} />
                                         </TableCell>
                                         <TableCell className="text-right">{shipment.bags_count ?? 0}</TableCell>
                                     </TableRow>

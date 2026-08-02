@@ -3,14 +3,18 @@
 namespace App\Http\Controllers\Terminal;
 
 use App\Enums\BagMileType;
+use App\Enums\PackageStatus;
 use App\Enums\PackageType;
 use App\Enums\ShipmentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Bag;
+use App\Models\Package;
 use App\Models\Shipment;
+use App\Models\Staff;
 use App\Models\Warehouse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -20,21 +24,23 @@ use Inertia\Response;
 class ShipmentController extends Controller
 {
     /**
-     * Display shipments originating from the given first-mile warehouse.
+     * Display the shipments the given warehouse takes part in: the ones it sends out
+     * (first mile) and the ones it receives (last mile).
      */
     public function index(Request $request): Response
     {
         $staff = $request->user('staff');
 
-        $warehouses = $staff->warehouses()->where('handles_first_mile', true)->orderBy('name')->get();
+        $warehouses = $staff->warehouses()->orderBy('name')->get();
 
         $requestedWarehouseId = $request->integer('warehouse_id');
         $selectedWarehouseId = $warehouses->contains('id', $requestedWarehouseId) ? $requestedWarehouseId : $warehouses->first()?->id;
+        $selectedWarehouse = $warehouses->firstWhere('id', $selectedWarehouseId);
 
         $shipments = $selectedWarehouseId
             ? Shipment::query()
-                ->where('origin_warehouse_id', $selectedWarehouseId)
-                ->with('destinationWarehouse')
+                ->filterBy(['warehouse_id' => $selectedWarehouseId])
+                ->with(['originWarehouse', 'destinationWarehouse'])
                 ->withCount('bags')
                 ->latest()
                 ->get()
@@ -43,6 +49,7 @@ class ShipmentController extends Controller
         return Inertia::render('Terminal/Shipments/Index', [
             'warehouses' => $warehouses,
             'selectedWarehouseId' => $selectedWarehouseId,
+            'canCreate' => (bool) $selectedWarehouse?->handles_first_mile,
             'shipments' => $shipments,
         ]);
     }
@@ -86,7 +93,7 @@ class ShipmentController extends Controller
             'origin_warehouse_id' => $data['warehouse_id'],
             'destination_warehouse_id' => $data['destination_warehouse_id'],
             'awb_number' => $data['awb_number'],
-            'status' => ShipmentStatus::Preparing,
+            'status' => ShipmentStatus::AwaitingShipment,
             'staff_id' => $staff->id,
         ]);
 
@@ -94,18 +101,48 @@ class ShipmentController extends Controller
     }
 
     /**
-     * Display the specified shipment with its scanned bags.
+     * Display the specified shipment with its scanned bags and the status steps the
+     * warehouse being operated from is allowed to take.
      */
     public function show(Request $request, Shipment $shipment): Response
     {
         $staff = $request->user('staff');
-        abort_unless($staff->warehouses()->where('warehouses.id', $shipment->origin_warehouse_id)->exists(), 403);
+        $mile = $this->mileFor($staff, $shipment);
 
         $shipment->load(['originWarehouse', 'destinationWarehouse', 'bags']);
 
         return Inertia::render('Terminal/Shipments/Show', [
             'shipment' => $shipment,
+            'mile' => $mile,
+            'mileStatuses' => ShipmentStatus::forMile($mile),
+            'nextStatuses' => $this->allowedNextStatuses($shipment, $mile),
+            'canAddBags' => $mile === BagMileType::FirstMile && $shipment->status === ShipmentStatus::AwaitingShipment,
         ]);
+    }
+
+    /**
+     * Advance the shipment to its next status, taking every package it carries along.
+     */
+    public function updateStatus(Request $request, Shipment $shipment): RedirectResponse
+    {
+        $staff = $request->user('staff');
+        $mile = $this->mileFor($staff, $shipment);
+
+        $data = $request->validate([
+            'status' => ['required', Rule::enum(ShipmentStatus::class)],
+        ]);
+
+        $status = ShipmentStatus::from($data['status']);
+
+        if ($status->mile() !== $mile) {
+            throw ValidationException::withMessages([
+                'status' => "\"{$status->label()}\" is not a status this warehouse can set on the shipment.",
+            ]);
+        }
+
+        $shipment->transitionTo($status, $staff->id);
+
+        return back();
     }
 
     /**
@@ -119,6 +156,12 @@ class ShipmentController extends Controller
         $data = $request->validate([
             'tracking_number' => ['required', 'string'],
         ]);
+
+        if ($shipment->status !== ShipmentStatus::AwaitingShipment) {
+            throw ValidationException::withMessages([
+                'tracking_number' => 'This shipment has already departed and can no longer take bags.',
+            ]);
+        }
 
         $bag = Bag::where('tracking_number', $data['tracking_number'])->first();
 
@@ -142,8 +185,48 @@ class ShipmentController extends Controller
             throw ValidationException::withMessages(['tracking_number' => 'This bag is already in a shipment.']);
         }
 
-        $bag->update(['shipment_id' => $shipment->id]);
+        if ($bag->packages()->doesntExist()) {
+            throw ValidationException::withMessages(['tracking_number' => 'This bag has no packages.']);
+        }
+
+        DB::transaction(function () use ($bag, $shipment, $staff) {
+            $bag->update(['shipment_id' => $shipment->id]);
+
+            Package::transitionBulk(
+                $bag->packages()->getQuery(),
+                PackageStatus::InShipment,
+                staffId: $staff->id,
+                warehouseId: $shipment->origin_warehouse_id,
+            );
+        });
 
         return back();
+    }
+
+    /**
+     * Which side of the shipment the staff member is working from. Staff at the origin
+     * warehouse drive the first-mile statuses, staff at the destination the last-mile ones;
+     * anyone assigned to neither has no business on this shipment.
+     */
+    private function mileFor(Staff $staff, Shipment $shipment): BagMileType
+    {
+        if ($staff->warehouses()->where('warehouses.id', $shipment->origin_warehouse_id)->exists()) {
+            return BagMileType::FirstMile;
+        }
+
+        abort_unless($staff->warehouses()->where('warehouses.id', $shipment->destination_warehouse_id)->exists(), 403);
+
+        return BagMileType::LastMile;
+    }
+
+    /**
+     * @return list<ShipmentStatus>
+     */
+    private function allowedNextStatuses(Shipment $shipment, BagMileType $mile): array
+    {
+        return array_values(array_filter(
+            $shipment->status->allowedNext(),
+            fn (ShipmentStatus $status) => $status->mile() === $mile,
+        ));
     }
 }

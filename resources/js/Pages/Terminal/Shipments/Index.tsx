@@ -3,6 +3,7 @@ import { PlusIcon, WarehouseIcon } from 'lucide-react';
 
 import { BackLink } from '@/components/back-link';
 import { MobileActionBar } from '@/components/mobile-action-bar';
+import { ShipmentStatusBadge } from '@/components/shipment-status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,10 +16,12 @@ import type { Shipment, Warehouse } from '@/types';
 export default function Index({
     warehouses,
     selectedWarehouseId,
+    canCreate,
     shipments,
 }: {
     warehouses: Warehouse[];
     selectedWarehouseId: number | null;
+    canCreate: boolean;
     shipments: Shipment[];
 }) {
     const selectedWarehouse = warehouses.find((warehouse) => warehouse.id === selectedWarehouseId);
@@ -66,33 +69,34 @@ export default function Index({
 
             {warehouses.length === 0 ? (
                 <Card>
-                    <CardContent className="py-8 text-center text-muted-foreground">
-                        You have no assigned first-mile warehouses.
-                    </CardContent>
+                    <CardContent className="py-8 text-center text-muted-foreground">You have no assigned warehouses.</CardContent>
                 </Card>
             ) : (
                 <Card>
                     <CardContent className="flex flex-col gap-4">
-                        <MobileActionBar>
-                            <div className="flex justify-center md:justify-end">
-                                <Button
-                                    size="sm"
-                                    className="w-full md:w-auto"
-                                    render={<Link href={route('terminal.shipments.create', { warehouse_id: selectedWarehouseId })} />}
-                                >
-                                    <PlusIcon />
-                                    New shipment
-                                </Button>
-                            </div>
-                        </MobileActionBar>
+                        {canCreate && (
+                            <MobileActionBar>
+                                <div className="flex justify-center md:justify-end">
+                                    <Button
+                                        size="sm"
+                                        className="w-full md:w-auto"
+                                        render={<Link href={route('terminal.shipments.create', { warehouse_id: selectedWarehouseId })} />}
+                                    >
+                                        <PlusIcon />
+                                        New shipment
+                                    </Button>
+                                </div>
+                            </MobileActionBar>
+                        )}
 
                         <div className="overflow-hidden rounded-lg border">
                             <Table>
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>Tracking #</TableHead>
+                                        <TableHead>Direction</TableHead>
                                         <TableHead>Type</TableHead>
-                                        <TableHead>Destination</TableHead>
+                                        <TableHead>Route</TableHead>
                                         <TableHead>AWB #</TableHead>
                                         <TableHead>Status</TableHead>
                                         <TableHead className="text-right">Bags</TableHead>
@@ -101,8 +105,8 @@ export default function Index({
                                 <TableBody>
                                     {shipments.length === 0 && (
                                         <TableRow>
-                                            <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                                                No shipments from this warehouse yet.
+                                            <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                                                No shipments for this warehouse yet.
                                             </TableCell>
                                         </TableRow>
                                     )}
@@ -113,11 +117,18 @@ export default function Index({
                                             onClick={() => router.visit(route('terminal.shipments.show', shipment.id))}
                                         >
                                             <TableCell className="font-medium">{shipment.tracking_number}</TableCell>
+                                            <TableCell>
+                                                <Badge variant="secondary">
+                                                    {shipment.origin_warehouse_id === selectedWarehouseId ? 'Outbound' : 'Inbound'}
+                                                </Badge>
+                                            </TableCell>
                                             <TableCell>{titleCase(shipment.type)}</TableCell>
-                                            <TableCell>{shipment.destination_warehouse?.name}</TableCell>
+                                            <TableCell>
+                                                {shipment.origin_warehouse?.name} → {shipment.destination_warehouse?.name}
+                                            </TableCell>
                                             <TableCell>{shipment.awb_number}</TableCell>
                                             <TableCell>
-                                                <Badge variant="secondary">{titleCase(shipment.status)}</Badge>
+                                                <ShipmentStatusBadge status={shipment.status} />
                                             </TableCell>
                                             <TableCell className="text-right">{shipment.bags_count ?? 0}</TableCell>
                                         </TableRow>

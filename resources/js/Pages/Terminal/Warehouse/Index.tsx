@@ -82,13 +82,11 @@ export default function Index({ warehouses, selectedWarehouseId }: { warehouses:
                             href={route('terminal.warehouse.unload', { warehouse_id: selectedWarehouseId })}
                         />
                     )}
-                    {selectedWarehouse?.handles_first_mile && (
-                        <WarehouseOption
-                            label="Shipment"
-                            icon={PackageSearchIcon}
-                            href={route('terminal.shipments.index', { warehouse_id: selectedWarehouseId })}
-                        />
-                    )}
+                    <WarehouseOption
+                        label="Shipment"
+                        icon={PackageSearchIcon}
+                        href={route('terminal.shipments.index', { warehouse_id: selectedWarehouseId })}
+                    />
                     {selectedWarehouse?.handles_last_mile && (
                         <WarehouseOption
                             label="Sorting"

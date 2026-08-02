@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { PackageCheckIcon, PackageIcon, ShipIcon, TruckIcon, UsersRoundIcon } from 'lucide-react';
+import { PackageCheckIcon, PackageIcon, TruckIcon, UsersRoundIcon } from 'lucide-react';
 
 import { NavConfiguration } from '@/components/nav-configuration';
 import { NavUser } from '@/components/nav-user';
@@ -21,7 +21,7 @@ import type { PageProps } from '@/types';
 
 export function AppSidebar() {
     const { props, url } = usePage<PageProps>();
-    const { allWarehouses, auth, hasFirstMileWarehouse } = props;
+    const { allWarehouses, auth } = props;
 
     return (
         <Sidebar collapsible="icon">
@@ -66,18 +66,6 @@ export function AppSidebar() {
                                     <span>Terminal</span>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
-                            {hasFirstMileWarehouse && (
-                                <SidebarMenuItem>
-                                    <SidebarMenuButton
-                                        tooltip="Shipments"
-                                        isActive={isActiveHref(url, route('shipments.index'))}
-                                        render={<Link href={route('shipments.index')} />}
-                                    >
-                                        <ShipIcon />
-                                        <span>Shipments</span>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
-                            )}
                         </SidebarMenu>
                     </SidebarGroupContent>
                 </SidebarGroup>

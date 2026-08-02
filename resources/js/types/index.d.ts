@@ -72,7 +72,12 @@ export interface Bag {
     packages?: Package[];
 }
 
-export type ShipmentStatus = 'preparing' | 'on_fly' | 'arrived';
+export type ShipmentStatus =
+    | 'awaiting_shipment'
+    | 'on_fly'
+    | 'import_customs_clearance'
+    | 'import_customs_released'
+    | 'accepted_at_central_warehouse';
 
 export interface Shipment {
     id: number;
@@ -116,13 +121,16 @@ export type PackageDeliveryType = 'pudo_delivery' | 'home_delivery';
 export type PackageStatus =
     | 'created'
     | 'accepted'
-    | 'in_warehouse'
-    | 'in_transit'
-    | 'arrived_at_destination'
+    | 'in_bag'
+    | 'in_shipment'
+    | 'on_fly'
+    | 'import_customs_clearance'
+    | 'import_customs_released'
+    | 'accepted_at_central_warehouse'
     | 'sorting'
-    | 'accepted_at_pudo'
+    | 'in_transit'
+    | 'received_at_pudo'
     | 'ready_for_pickup'
-    | 'out_for_delivery'
     | 'delivered'
     | 'returned'
     | 'cancelled';
@@ -310,5 +318,4 @@ export interface PageProps {
         staff: Pick<Staff, 'id' | 'name' | 'email'> | null;
     };
     allWarehouses: Warehouse[];
-    hasFirstMileWarehouse: boolean;
 }

@@ -162,21 +162,20 @@ class BagController extends Controller
             throw ValidationException::withMessages(['tracking_number' => 'This package is already in a first-mile bag.']);
         }
 
-        if ($package->status !== PackageStatus::Accepted) {
-            throw ValidationException::withMessages(['tracking_number' => 'This package has not been accepted at the warehouse yet.']);
+        if ($bag->shipment_id) {
+            throw ValidationException::withMessages(['tracking_number' => 'This bag is already in a shipment and can no longer take packages.']);
         }
 
-        $package->update([
-            'fm_bag_id' => $bag->id,
-            'status' => PackageStatus::InTransit,
-            'status_updated_at' => now(),
-        ]);
+        if ($package->status !== PackageStatus::Accepted) {
+            throw ValidationException::withMessages(['tracking_number' => 'This package has not been unloaded at the warehouse yet.']);
+        }
 
-        $package->statusHistories()->create([
-            'status' => PackageStatus::InTransit,
-            'staff_id' => $staffId,
-            'warehouse_id' => $bag->warehouse_id,
-        ]);
+        $package->transitionTo(
+            PackageStatus::InBag,
+            staffId: $staffId,
+            warehouseId: $bag->warehouse_id,
+            attributes: ['fm_bag_id' => $bag->id],
+        );
     }
 
     private function addToLastMileBag(Bag $bag, Package $package, int $staffId): void
@@ -197,16 +196,11 @@ class BagController extends Controller
             throw ValidationException::withMessages(['tracking_number' => 'This package has not been sorted yet.']);
         }
 
-        $package->update([
-            'lm_bag_id' => $bag->id,
-            'status' => PackageStatus::OutForDelivery,
-            'status_updated_at' => now(),
-        ]);
-
-        $package->statusHistories()->create([
-            'status' => PackageStatus::OutForDelivery,
-            'staff_id' => $staffId,
-            'warehouse_id' => $bag->warehouse_id,
-        ]);
+        $package->transitionTo(
+            PackageStatus::InTransit,
+            staffId: $staffId,
+            warehouseId: $bag->warehouse_id,
+            attributes: ['lm_bag_id' => $bag->id],
+        );
     }
 }

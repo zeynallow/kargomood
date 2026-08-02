@@ -129,20 +129,18 @@ class UnloadController extends Controller
             throw ValidationException::withMessages(['package_id' => 'This package has already been accepted.']);
         }
 
-        $package->update([
-            'weight' => $data['weight'],
-            'width' => $data['width'] ?? null,
-            'height' => $data['height'] ?? null,
-            'length' => $data['length'] ?? null,
-            'status' => PackageStatus::Accepted,
-            'status_updated_at' => now(),
-        ]);
-
-        $package->statusHistories()->create([
-            'status' => PackageStatus::Accepted,
-            'staff_id' => $staff->id,
-            'warehouse_id' => $data['warehouse_id'],
-        ]);
+        $package->transitionTo(
+            PackageStatus::Accepted,
+            staffId: $staff->id,
+            warehouseId: (int) $data['warehouse_id'],
+            attributes: [
+                'weight' => $data['weight'],
+                'width' => $data['width'] ?? null,
+                'height' => $data['height'] ?? null,
+                'length' => $data['length'] ?? null,
+            ],
+            errorKey: 'package_id',
+        );
 
         return back();
     }
@@ -186,7 +184,7 @@ class UnloadController extends Controller
         $package->tracking_number = 'PKG-'.strtoupper(Str::random(8));
         $package->shipping_currency = Currency::USD;
         $package->shipping_price = $calculator->calculate($data);
-        $package->status = PackageStatus::Accepted;
+        $package->status = PackageStatus::Created;
         $package->status_updated_at = now();
         $package->save();
 
@@ -196,11 +194,8 @@ class UnloadController extends Controller
             'warehouse_id' => $warehouseId,
         ]);
 
-        $package->statusHistories()->create([
-            'status' => PackageStatus::Accepted,
-            'staff_id' => $staff->id,
-            'warehouse_id' => $warehouseId,
-        ]);
+        // The package is created and unloaded in one go, so walk it through both steps.
+        $package->transitionTo(PackageStatus::Accepted, staffId: $staff->id, warehouseId: $warehouseId);
 
         return back();
     }

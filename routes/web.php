@@ -80,6 +80,7 @@ Route::middleware('auth:staff')->group(function () {
         Route::post('shipments', [TerminalShipmentController::class, 'store'])->name('shipments.store');
         Route::get('shipments/{shipment}', [TerminalShipmentController::class, 'show'])->name('shipments.show');
         Route::post('shipments/{shipment}/bags', [TerminalShipmentController::class, 'addBag'])->name('shipments.bags.store');
+        Route::patch('shipments/{shipment}/status', [TerminalShipmentController::class, 'updateStatus'])->name('shipments.status.update');
     });
 
     Route::name('configuration.')->prefix('configuration')->group(function () {

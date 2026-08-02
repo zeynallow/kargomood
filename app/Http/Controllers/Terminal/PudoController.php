@@ -56,16 +56,12 @@ class PudoController extends Controller
 
         abort_unless($package->pudo_id && $staff->pudos()->where('pudos.id', $package->pudo_id)->exists(), 403);
 
-        $package->update([
-            'status' => PackageStatus::Delivered,
-            'status_updated_at' => now(),
-        ]);
-
-        $package->statusHistories()->create([
-            'status' => PackageStatus::Delivered,
-            'staff_id' => $staff->id,
-            'pudo_id' => $package->pudo_id,
-        ]);
+        $package->transitionTo(
+            PackageStatus::Delivered,
+            staffId: $staff->id,
+            pudoId: $package->pudo_id,
+            errorKey: 'package',
+        );
 
         return back();
     }
@@ -125,21 +121,16 @@ class PudoController extends Controller
             throw ValidationException::withMessages(['tracking_number' => 'This package is not headed to this pudo.']);
         }
 
-        if ($package->status !== PackageStatus::AcceptedAtPudo) {
-            throw ValidationException::withMessages(['tracking_number' => 'This package has not been accepted at the pudo yet.']);
+        if ($package->status !== PackageStatus::ReceivedAtPudo) {
+            throw ValidationException::withMessages(['tracking_number' => 'This package has not been received at the pudo yet.']);
         }
 
-        $package->update([
-            'pudo_shelf' => $data['shelf'],
-            'status' => PackageStatus::ReadyForPickup,
-            'status_updated_at' => now(),
-        ]);
-
-        $package->statusHistories()->create([
-            'status' => PackageStatus::ReadyForPickup,
-            'staff_id' => $staff->id,
-            'pudo_id' => $data['pudo_id'],
-        ]);
+        $package->transitionTo(
+            PackageStatus::ReadyForPickup,
+            staffId: $staff->id,
+            pudoId: (int) $data['pudo_id'],
+            attributes: ['pudo_shelf' => $data['shelf']],
+        );
 
         return back();
     }
@@ -186,28 +177,16 @@ class PudoController extends Controller
             throw ValidationException::withMessages(['tracking_number' => 'This bag is not headed to this pudo.']);
         }
 
-        $packages = $bag->packages()->get();
-
-        if ($packages->isEmpty()) {
+        if ($bag->packages()->doesntExist()) {
             throw ValidationException::withMessages(['tracking_number' => 'This bag has no packages.']);
         }
 
-        foreach ($packages as $package) {
-            if ($package->status !== PackageStatus::OutForDelivery) {
-                continue;
-            }
-
-            $package->update([
-                'status' => PackageStatus::AcceptedAtPudo,
-                'status_updated_at' => now(),
-            ]);
-
-            $package->statusHistories()->create([
-                'status' => PackageStatus::AcceptedAtPudo,
-                'staff_id' => $staff->id,
-                'pudo_id' => $data['pudo_id'],
-            ]);
-        }
+        Package::transitionBulk(
+            $bag->packages()->getQuery(),
+            PackageStatus::ReceivedAtPudo,
+            staffId: $staff->id,
+            pudoId: (int) $data['pudo_id'],
+        );
 
         return back();
     }
@@ -254,20 +233,11 @@ class PudoController extends Controller
             throw ValidationException::withMessages(['tracking_number' => 'This package is not headed to this pudo.']);
         }
 
-        if ($package->status !== PackageStatus::OutForDelivery) {
-            throw ValidationException::withMessages(['tracking_number' => 'This package is not out for delivery to this pudo.']);
+        if ($package->status !== PackageStatus::InTransit) {
+            throw ValidationException::withMessages(['tracking_number' => 'This package is not in transit to this pudo.']);
         }
 
-        $package->update([
-            'status' => PackageStatus::AcceptedAtPudo,
-            'status_updated_at' => now(),
-        ]);
-
-        $package->statusHistories()->create([
-            'status' => PackageStatus::AcceptedAtPudo,
-            'staff_id' => $staff->id,
-            'pudo_id' => $data['pudo_id'],
-        ]);
+        $package->transitionTo(PackageStatus::ReceivedAtPudo, staffId: $staff->id, pudoId: (int) $data['pudo_id']);
 
         return back();
     }

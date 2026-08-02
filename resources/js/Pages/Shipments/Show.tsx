@@ -1,10 +1,13 @@
 import { Head, router } from '@inertiajs/react';
 
+import { ShipmentStatusBadge } from '@/components/shipment-status-badge';
+import { ShipmentStatusFlow } from '@/components/shipment-status-flow';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
 import { titleCase } from '@/lib/format';
+import { shipmentStatusLabel } from '@/lib/statuses';
 import type { Shipment, ShipmentStatus } from '@/types';
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
@@ -16,8 +19,8 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
     );
 }
 
-export default function Show({ shipment, statuses }: { shipment: Shipment; statuses: ShipmentStatus[] }) {
-    function updateStatus(status: string) {
+export default function Show({ shipment, nextStatuses }: { shipment: Shipment; nextStatuses: ShipmentStatus[] }) {
+    function updateStatus(status: ShipmentStatus) {
         router.patch(route('shipments.status.update', shipment.id), { status }, { preserveScroll: true });
     }
 
@@ -39,28 +42,29 @@ export default function Show({ shipment, statuses }: { shipment: Shipment; statu
                         <Field label="AWB #" value={shipment.awb_number} />
                         <Field label="Staff" value={shipment.staff?.name} />
                         <Field label="Bags" value={shipment.bags?.length ?? 0} />
-                        <div>
-                            <dt className="text-xs text-muted-foreground">Status</dt>
-                            <dd>
-                                <Select
-                                    value={shipment.status}
-                                    onValueChange={(value) => updateStatus(value as string)}
-                                    items={statuses.map((status) => ({ value: status, label: titleCase(status) }))}
-                                >
-                                    <SelectTrigger className="w-40">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {statuses.map((status) => (
-                                            <SelectItem key={status} value={status}>
-                                                {titleCase(status)}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </dd>
-                        </div>
+                        <Field label="Status" value={<ShipmentStatusBadge status={shipment.status} />} />
                     </dl>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Status flow</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-6">
+                    <ShipmentStatusFlow current={shipment.status} />
+
+                    {nextStatuses.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                            {nextStatuses.map((status) => (
+                                <Button key={status} size="sm" onClick={() => updateStatus(status)}>
+                                    Move to {shipmentStatusLabel(status)}
+                                </Button>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-sm text-muted-foreground">This shipment has reached the end of its flow.</p>
+                    )}
                 </CardContent>
             </Card>
 
@@ -82,11 +86,7 @@ export default function Show({ shipment, statuses }: { shipment: Shipment; statu
                                 </TableRow>
                             )}
                             {shipment.bags?.map((bag) => (
-                                <TableRow
-                                    key={bag.id}
-                                    className="cursor-pointer"
-                                    onClick={() => router.visit(route('bags.show', bag.id))}
-                                >
+                                <TableRow key={bag.id} className="cursor-pointer" onClick={() => router.visit(route('bags.show', bag.id))}>
                                     <TableCell className="font-medium">{bag.tracking_number}</TableCell>
                                 </TableRow>
                             ))}

@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronRight, PackageIcon, PackageSearchIcon, WarehouseIcon } from 'lucide-react';
+import { ChevronRight, PackageIcon, PackageSearchIcon, ShipIcon, WarehouseIcon } from 'lucide-react';
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem } from '@/components/ui/sidebar';
@@ -10,9 +10,11 @@ export function NavWarehouse({ warehouse }: { warehouse: Warehouse }) {
     const { url } = usePage();
     const packagesHref = `/packages?warehouse_id=${warehouse.id}`;
     const bagsHref = `/bags?warehouse_id=${warehouse.id}`;
+    const shipmentsHref = `/shipments?warehouse_id=${warehouse.id}`;
     const packagesActive = isActiveHref(url, packagesHref);
     const bagsActive = isActiveHref(url, bagsHref);
-    const hasActiveChild = packagesActive || bagsActive;
+    const shipmentsActive = isActiveHref(url, shipmentsHref);
+    const hasActiveChild = packagesActive || bagsActive || shipmentsActive;
 
     return (
         <Collapsible defaultOpen={hasActiveChild}>
@@ -34,6 +36,12 @@ export function NavWarehouse({ warehouse }: { warehouse: Warehouse }) {
                             <SidebarMenuSubButton isActive={bagsActive} render={<Link href={bagsHref} />}>
                                 <PackageSearchIcon />
                                 <span>Bag</span>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton isActive={shipmentsActive} render={<Link href={shipmentsHref} />}>
+                                <ShipIcon />
+                                <span>Shipments</span>
                             </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                     </SidebarMenuSub>

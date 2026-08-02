@@ -42,7 +42,6 @@ class HandleInertiaRequests extends Middleware
                 'staff' => $request->user('staff')?->only(['id', 'name', 'email']),
             ],
             'allWarehouses' => fn () => Warehouse::query()->select('id', 'name')->orderBy('name')->get(),
-            'hasFirstMileWarehouse' => fn () => (bool) $request->user('staff')?->warehouses()->where('handles_first_mile', true)->exists(),
         ];
     }
 }

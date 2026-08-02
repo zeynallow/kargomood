@@ -67,20 +67,11 @@ class SortingController extends Controller
             throw ValidationException::withMessages(['tracking_number' => 'This package is not destined for this warehouse.']);
         }
 
-        if ($package->status !== PackageStatus::ArrivedAtDestination) {
-            throw ValidationException::withMessages(['tracking_number' => 'This package has not arrived at the destination warehouse yet.']);
+        if ($package->status !== PackageStatus::AcceptedAtCentralWarehouse) {
+            throw ValidationException::withMessages(['tracking_number' => 'This package has not been accepted at the central warehouse yet.']);
         }
 
-        $package->update([
-            'status' => PackageStatus::Sorting,
-            'status_updated_at' => now(),
-        ]);
-
-        $package->statusHistories()->create([
-            'status' => PackageStatus::Sorting,
-            'staff_id' => $staff->id,
-            'warehouse_id' => $data['warehouse_id'],
-        ]);
+        $package->transitionTo(PackageStatus::Sorting, staffId: $staff->id, warehouseId: (int) $data['warehouse_id']);
 
         return back();
     }

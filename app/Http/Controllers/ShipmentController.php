@@ -18,7 +18,7 @@ class ShipmentController extends Controller
      */
     public function index(Request $request): Response
     {
-        $filters = $request->only(['origin_warehouse_id', 'destination_warehouse_id', 'status', 'type', 'search']);
+        $filters = $request->only(['warehouse_id', 'origin_warehouse_id', 'destination_warehouse_id', 'status', 'type', 'search']);
 
         $shipments = Shipment::query()
             ->filterBy($filters)
@@ -46,11 +46,12 @@ class ShipmentController extends Controller
         return Inertia::render('Shipments/Show', [
             'shipment' => $shipment,
             'statuses' => ShipmentStatus::cases(),
+            'nextStatuses' => $shipment->status->allowedNext(),
         ]);
     }
 
     /**
-     * Update the shipment's status.
+     * Advance the shipment to the next status in its flow, taking its packages along.
      */
     public function updateStatus(Request $request, Shipment $shipment): RedirectResponse
     {
@@ -58,7 +59,7 @@ class ShipmentController extends Controller
             'status' => ['required', Rule::enum(ShipmentStatus::class)],
         ]);
 
-        $shipment->update($data);
+        $shipment->transitionTo(ShipmentStatus::from($data['status']), $request->user('staff')?->id);
 
         return back();
     }

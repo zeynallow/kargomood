@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
-import type { Package, Pudo, PudoHandoverResult } from '@/types';
+import type { Package, PackageStatus, Pudo, PudoHandoverResult } from '@/types';
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
     return (
@@ -22,7 +22,8 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
     );
 }
 
-const undeliverableStatuses = ['delivered', 'cancelled', 'returned'];
+// A package can only be handed over once it is sitting on a shelf waiting for its owner.
+const deliverableStatuses: PackageStatus[] = ['ready_for_pickup'];
 
 export default function Handover({
     pudos,
@@ -93,7 +94,7 @@ export default function Handover({
                             </TableCell>
                             <TableCell>{pkg.pudo_shelf}</TableCell>
                             <TableCell>
-                                <Button size="sm" disabled={undeliverableStatuses.includes(pkg.status)} onClick={() => deliver(pkg)}>
+                                <Button size="sm" disabled={!deliverableStatuses.includes(pkg.status)} onClick={() => deliver(pkg)}>
                                     Deliver
                                 </Button>
                             </TableCell>

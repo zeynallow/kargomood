@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 #[Fillable([
     'tracking_number',
@@ -125,6 +127,86 @@ class Package extends Model
     public function customs(): HasOne
     {
         return $this->hasOne(PackageCustoms::class);
+    }
+
+    /**
+     * Move the package one step along the status flow, recording a history entry.
+     * Every status change must go through here so the flow stays enforced in one place.
+     *
+     * @param  array<string, mixed>  $attributes  extra columns to persist with the status change
+     * @param  string  $errorKey  the form field the validation error is attached to
+     *
+     * @throws ValidationException when the flow does not allow the step
+     */
+    public function transitionTo(
+        PackageStatus $status,
+        ?int $staffId = null,
+        ?int $warehouseId = null,
+        ?int $pudoId = null,
+        array $attributes = [],
+        string $errorKey = 'tracking_number',
+    ): void {
+        if (! $this->status->canTransitionTo($status)) {
+            throw ValidationException::withMessages([
+                $errorKey => "This package is \"{$this->status->label()}\" and cannot move to \"{$status->label()}\".",
+            ]);
+        }
+
+        $this->update([
+            ...$attributes,
+            'status' => $status,
+            'status_updated_at' => now(),
+        ]);
+
+        $this->statusHistories()->create([
+            'status' => $status,
+            'staff_id' => $staffId,
+            'warehouse_id' => $warehouseId,
+            'pudo_id' => $pudoId,
+        ]);
+    }
+
+    /**
+     * Move a whole set of packages to the same status in a fixed number of queries instead
+     * of two per package — a shipment can carry thousands of them. Packages the flow does
+     * not allow the step for are left alone, exactly as transitionTo() would.
+     *
+     * @param  Builder<Package>  $query  the packages to move, e.g. $shipment->packages()->getQuery()
+     * @return int the number of packages actually moved
+     */
+    public static function transitionBulk(
+        Builder $query,
+        PackageStatus $status,
+        ?int $staffId = null,
+        ?int $warehouseId = null,
+        ?int $pudoId = null,
+    ): int {
+        $from = array_column(PackageStatus::transitionableTo($status), 'value');
+
+        $ids = $query->clone()->whereIn('packages.status', $from)->pluck('packages.id');
+
+        $now = now();
+
+        // Chunked so neither the UPDATE nor the INSERT runs into a driver's bind-parameter limit.
+        $ids->chunk(500)->each(function (Collection $chunk) use ($status, $staffId, $warehouseId, $pudoId, $now) {
+            static::query()->whereIn('id', $chunk)->update([
+                'status' => $status,
+                'status_updated_at' => $now,
+            ]);
+
+            // insert() skips the model, so the timestamps have to be written by hand.
+            PackageStatusHistory::insert($chunk->map(fn (int $id) => [
+                'package_id' => $id,
+                'status' => $status->value,
+                'staff_id' => $staffId,
+                'warehouse_id' => $warehouseId,
+                'pudo_id' => $pudoId,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ])->all());
+        });
+
+        return $ids->count();
     }
 
     /**
